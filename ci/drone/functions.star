@@ -80,7 +80,7 @@ def linux_cxx(
       "DRONE_JOB_BUILDTYPE": buildtype,
       "BOOST_CI_URL": "https://github.com/boostorg/boost-ci/raw/master",
   }
-  
+
   add_if_set(job_env, "CXX", cxx)
   add_if_set(job_env, "CXXFLAGS", cxxflags)
   add_if_set(job_env, "PACKAGES", packages)
@@ -199,6 +199,7 @@ def windows_cxx(
     # buildscript = buildtype
     # 2026 default to drone.sh
     buildscript = "drone"
+
   buildscript_to_run = buildscript + '.bat'
 
   return {
@@ -274,7 +275,7 @@ def osx_cxx(
             osx_version="tahoe"
             arch="arm64"
         elif xcode_version[0:2] in [ "16", "15"]:
-            osx_version="sonoma" 
+            osx_version="sonoma"
             arch="arm64"
         elif xcode_version[0:4] in [ "14.2", "14.3"]:
             osx_version="sonoma"
@@ -330,7 +331,7 @@ def freebsd_cxx(
       "DRONE_JOB_BUILDTYPE": buildtype,
       "BOOST_CI_URL": "https://github.com/boostorg/boost-ci/raw/master",
   }
-  
+
   add_if_set(job_env, "CXX", cxx)
   add_if_set(job_env, "CXXFLAGS", cxxflags)
   add_if_set(job_env, "PACKAGES", packages)
@@ -430,15 +431,14 @@ def job_impl(
       testflags = 'testing.launcher=valgrind'
     env.setdefault('VALGRIND_OPTS', '--error-exitcode=1')
 
-  if asan:
-    privileged = True
-    env.update({
-      'B2_ASAN': '1',
-      'DRONE_EXTRA_PRIVILEGED': 'True',
-    })
-  else:
-    privileged = False
+  if asan or tsan:
+    kwargs['privileged'] = True
+  # Set env var if privileged is set by any means
+  if kwargs.get('privileged'):
+    env['DRONE_EXTRA_PRIVILEGED'] = 'True'
 
+  if asan:
+    env['B2_ASAN'] = '1'
   if ubsan:
     env['B2_UBSAN'] = '1'
   if tsan:
@@ -493,11 +493,12 @@ def job_impl(
         '2204': 'jammy',
         '2404': 'noble',
         '2410': 'oracular',
+        '2604': 'resolute',
       }
       kwargs['llvm_os'] = names[image.split('ubuntu')[-1].split(':')[0]] # get part between 'ubuntu' and ':'
       kwargs['llvm_ver'] = compiler.split('-')[1]
 
-    return linux_cxx(name, cxx, packages=packages, image=image, privileged=privileged, **kwargs)
+    return linux_cxx(name, cxx, packages=packages, image=image, **kwargs)
   elif os.startswith('freebsd'):
     # Deduce version if os is `freebsd-<version>`
     parts = os.split('freebsd-')

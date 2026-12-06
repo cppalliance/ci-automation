@@ -206,9 +206,11 @@ if [ ! "$skipgcovroption" = "yes" ]; then
         "$outputlocation/coverage-fixed.json" \
         --repo "$REPONAME"
 
-    # Create symlinks so gcovr can find source files at repo-relative paths
-    ln -sfn "$BOOST_CI_SRC_FOLDER/include" "$(pwd)/include" 2>/dev/null || true
-    ln -sfn "$BOOST_CI_SRC_FOLDER/src" "$(pwd)/src" 2>/dev/null || true
+    # Copy source directories so gcovr can find source files at repo-relative paths
+    # (symlinks break gcovr >= 8.9 when .resolve() escapes the root directory)
+    rm -rf "$(pwd)/include" "$(pwd)/src"
+    cp -r "$BOOST_CI_SRC_FOLDER/include" "$(pwd)/include" 2>/dev/null || true
+    cp -r "$BOOST_CI_SRC_FOLDER/src" "$(pwd)/src" 2>/dev/null || true
 
     # Second pass, generate html
     gcovr "${GCOVR_EXTRA_OPTIONS[@]}" -a "$outputlocation/coverage-fixed.json" \
